@@ -1,0 +1,97 @@
+---
+title: Twilight label
+editor: source
+description: https://geopressure.org/GeoPressureManual/geopressuretemplate-twilight.html
+---
+
+::: callout-tip
+*Delete this block when you have read!*
+
+**If you don't have light data, delete this file!**
+
+-   These scripts should be adapted based on your project, but the same script should run for all your tags. You can always check [the original version online](https://github.com/GeoPressure/GeoPressureTemplate/blob/main/analysis/2-twilight.qmd).
+-   Make sure you've read the [GeoPressureManual](https://geopressure.org/GeoPressureManual), in particular the [twilight labeling instructions](https://geopressure.org/GeoPressureManual/light-map.html#manual-labelling-of-twilight), before running this script
+-   Nothing is saved at the end of the script and it is meant to be like that. Only twilight label file and config.yml should be edited. Use `10-geopressuretemplate.R` for the final run.
+:::
+
+```{r setup}
+id <- "18LX"
+
+knitr::opts_knit$set(root.dir = here::here())
+library(GeoPressureR)
+library(ggplot2)
+```
+
+## Create tag
+
+Make sure you have already created the label file with the "1-label.qmd" script.
+
+```{r}
+tag <- do.call(
+  tag_create,
+  c(list(id = id, quiet = TRUE), geopressuretemplate_config(id)$tag_create)
+) |>
+  tag_label(quiet = TRUE) |>
+  tag_set_map(
+    extent = config::get("tag_set_map", id)$extent,
+    scale = config::get("tag_set_map", id)$scale,
+    known = config::get("tag_set_map", id)$known
+  )
+```
+
+## Create Twilight
+
+Generate the twilight automatically. Check that `twl_offset` allows for night/day being centered on the figure, otherwise edit accordingly
+
+```{r}
+tag <- twilight_create(
+  tag,
+  twl_offset = config::get("twilight_create", id)$twl_offset
+)
+plot(tag, type = "twilight")
+```
+
+## Annotate twilight in GeoLightViz
+
+```{r}
+#| eval: false
+geolightviz(tag)
+```
+
+## Compute likelihood map
+
+```{r}
+tag <- twilight_label_read(tag)
+tag <- geolight_map(
+  tag,
+  twl_calib_adjust = config::get("geolight_map", id)$twl_calib_adjust,
+  twl_llp = config::get("geolight_map", id)$twl_llp,
+  fitted_location_duration = config::get(
+    "geolight_map",
+    id
+  )$fitted_location_duration
+)
+```
+
+`twl_calib_adjust`, `fitted_location_duration` and `twl_llp` can generally be left to default, but can be modified in `config.yml` if needed.
+
+## Check
+
+### Check calibration
+
+```{r}
+plot_twl_calib(tag)
+```
+
+### Check light map
+
+```{r}
+plot(tag, type = "map_light")
+```
+
+### Check with pressure and trajectory
+
+```{r}
+#| eval: false
+geopressureviz(tag)
+```
